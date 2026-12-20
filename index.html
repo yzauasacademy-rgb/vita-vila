@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VITA — Vila VITA MVP</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#10251d;font-family:ui-rounded,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff8e7}
+  #wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 20%,#285943,#10251d 65%)}
+  #game{position:relative;width:min(100vw,1280px);height:min(100dvh,800px);overflow:hidden;background:#79b96a;box-shadow:0 24px 80px #0008}
+  canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+  .hud{position:absolute;z-index:5}
+  #top{top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+  .pill{background:#17251ee8;border:2px solid #ffffff2b;border-radius:16px;padding:8px 11px;box-shadow:0 6px 18px #0005;font-weight:800;font-size:14px}
+  .pill small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#cde7bd;font-weight:900}
+  #brand{font-size:22px;letter-spacing:.14em;color:#ffe58a}
+  #brand small{letter-spacing:.05em;text-transform:none;color:#fff8e7}
+  #spacer{flex:1}
+  #quest{top:78px;left:10px;max-width:330px;background:#fff3cfe8;color:#27351f;border:3px solid #6b4a2b;border-radius:18px;padding:11px 13px;box-shadow:0 8px 22px #0005}
+  #quest b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a5a22}
+  #quest div{font-weight:850;margin-top:3px;line-height:1.25}
+  #quest span{font-size:13px;color:#5b684f}
+  #feed{left:10px;bottom:10px;width:min(360px,72vw);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+  .msg{background:#132019d9;border-left:5px solid #ffd166;border-radius:12px;padding:8px 10px;font-size:13px;font-weight:700;box-shadow:0 5px 14px #0004;animation:pop .18s ease-out}
+  @keyframes pop{from{transform:translateY(8px);opacity:0}}
+  #actions{right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  button{font:inherit;border:0;cursor:pointer}
+  .btn{background:#ffd166;color:#3a2810;border:3px solid #7a4d18;border-radius:16px;padding:12px 16px;font-weight:950;box-shadow:0 6px 0 #7a4d18,0 12px 24px #0005}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #7a4d18}
+  .btn.secondary{background:#fff3cf}
+  .btn.small{padding:9px 12px;border-radius:13px;font-size:13px}
+  #interact{min-width:190px;font-size:16px}
+  #panel{position:absolute;z-index:8;right:10px;top:78px;width:min(360px,calc(100vw - 20px));max-height:calc(100dvh - 190px);overflow:auto;background:#fff8e7;color:#26351f;border:4px solid #6b4a2b;border-radius:22px;padding:16px;box-shadow:0 18px 50px #0007;display:none}
+  #panel.open{display:block}
+  #panel h2{margin:0 0 4px;font-size:24px}
+  #panel p{margin:0 0 12px;color:#65705a;font-weight:700;line-height:1.35}
+  .row{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e5d7ae;border-radius:16px;padding:10px;margin:8px 0}
+  .row .grow{flex:1}.row b{display:block}.row span{font-size:13px;color:#718064;font-weight:700}
+  .row button{background:#4d9b62;color:white;border-radius:12px;padding:9px 11px;font-weight:950}
+  .row button:disabled{opacity:.38;cursor:not-allowed}
+  #start{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:linear-gradient(180deg,#10251d66,#10251dcc)}
+  .card{width:min(560px,100%);background:#fff8e7;color:#26351f;border:5px solid #6b4a2b;border-radius:30px;padding:28px;box-shadow:0 30px 80px #0009;text-align:center}
+  .logo{font-size:64px;line-height:.9;font-weight:1000;letter-spacing:.16em;color:#2f7d4f;text-shadow:4px 4px 0 #ffd166}
+  .slogan{font-weight:900;color:#6b4a2b;margin:10px 0 18px}
+  .card p{color:#5d6b52;font-weight:750;line-height:1.45}
+  input{width:100%;font:inherit;font-weight:900;text-align:center;border:3px solid #d9c48c;border-radius:16px;padding:13px;background:white;color:#26351f;outline:none}
+  .colors{display:flex;justify-content:center;gap:10px;margin:16px}
+  .swatch{width:42px;height:42px;border-radius:50%;border:4px solid white;box-shadow:0 0 0 2px #cbbd91;cursor:pointer}
+  .swatch.sel{box-shadow:0 0 0 4px #2f7d4f;transform:scale(1.12)}
+  #joy{position:absolute;z-index:6;left:18px;bottom:92px;width:112px;height:112px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff55;display:none;touch-action:none}
+  #stick{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#fff8e7dd;box-shadow:0 6px 18px #0006}
+  #toast{position:absolute;z-index:12;left:50%;top:82px;transform:translateX(-50%);background:#17251ef0;border:2px solid #ffd166;color:#fff8e7;border-radius:999px;padding:10px 16px;font-weight:950;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap}
+  #toast.show{opacity:1;top:72px}
+  @media(max-width:760px){
+    #quest{top:132px;max-width:250px;padding:9px 11px}
+    #feed{display:none}
+    #joy{display:block}
+    #top{flex-wrap:wrap}
+    .pill{font-size:12px;padding:7px 9px}
+    #brand{font-size:18px}
+    #panel{top:132px}
+    .logo{font-size:50px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap"><main id="game">
+  <canvas id="cv" width="1280" height="800"></canvas>
+
+  <div id="top" class="hud">
+    <div class="pill" id="brand">VITA<small>Você nasce igual a todos.</small></div>
+    <div class="pill"><small>Vitas</small><span id="money">0</span> ◉</div>
+    <div class="pill"><small>Energia</small><span id="energy">100</span>%</div>
+    <div class="pill"><small>Reputação</small>★ <span id="rep">0</span></div>
+    <div id="spacer"></div>
+    <div class="pill"><small id="clockLabel">Dia 1</small><span id="clock">08:00</span></div>
+    <div class="pill"><small>Vila</small><span id="online">simulada</span></div>
+  </div>
+
+  <section id="quest" class="hud"><b>Seu começo</b><div id="questTitle"></div><span id="questText"></span></section>
+  <div id="feed" class="hud"></div>
+  <div id="toast"></div>
+
+  <div id="joy"><div id="stick"></div></div>
+
+  <div id="actions" class="hud">
+    <button class="btn secondary small" id="bagBtn">🎒 Mochila e mercado</button>
+    <button class="btn" id="interact">Explorar a vila</button>
+  </div>
+
+  <aside id="panel">
+    <h2 id="panelTitle">Mochila</h2>
+    <p id="panelText"></p>
+    <div id="panelBody"></div>
+    <button class="btn secondary" id="closePanel" style="width:100%;margin-top:10px">Fechar</button>
+  </aside>
+
+  <section id="start">
+    <div class="card">
+      <div class="logo">VITA</div>
+      <div class="slogan">Você nasce igual a todos. O que você se torna depende de você.</div>
+      <p>Chegue à Vila VITA, trabalhe, produza, venda para moradores, cumpra encomendas e decore sua casa. Este é o primeiro protótipo jogável do MVP.</p>
+      <input id="name" maxlength="16" value="Lucas" aria-label="Nome do personagem">
+      <div class="colors" id="colors"></div>
+      <button class="btn" id="play" style="width:100%;font-size:19px">Entrar na Vila VITA</button>
+      <p style="font-size:13px;margin-bottom:0">PC: WASD/setas + E &nbsp;•&nbsp; Celular: joystick + botão de ação</p>
+    </div>
+  </section>
+</main></div>
+
+<script>
+'use strict';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=1280,H=800;
+const items={
+  fish:{icon:'🐟',name:'Peixe do rio',price:14},
+  crop:{icon:'🌽',name:'Milho da roça',price:10},
+  wood:{icon:'🪵',name:'Madeira',price:12},
+  meal:{icon:'🍲',name:'Refeição da vila',price:38},
+  furniture:{icon:'🪑',name:'Móvel artesanal',price:65}
+};
+const saved=JSON.parse(localStorage.getItem('vita-mvp-v1')||'null');
+const state=saved||{
+  name:'Lucas',color:'#2f7d4f',money:60,energy:100,rep:0,day:1,minute:480,
+  inv:{fish:0,crop:0,wood:0,meal:1,furniture:0},decor:0,quest:0,sold:0,ordersDone:0
+};
+const player={x:640,y:430,vx:0,vy:0,dir:1,step:0,moving:false};
+const keys=new Set();let joy={x:0,y:0};let started=false,last=performance.now(),near=null,panelOpen=false;
+let market={fish:14,crop:10,wood:12,meal:38,furniture:65};
+let order=null;
+const npcs=[
+ {name:'Marta',job:'cozinheira',color:'#e76f51',x:520,y:330,tx:520,ty:330,t:0,say:'Preciso de peixe e milho!'},
+ {name:'João',job:'carpinteiro',color:'#457b9d',x:820,y:360,tx:820,ty:360,t:2,say:'Madeira boa vale ouro.'},
+ {name:'Lia',job:'feirante',color:'#9b5de5',x:650,y:300,tx:650,ty:300,t:4,say:'A feira abre todo dia!'},
+ {name:'Rafa',job:'entregador',color:'#f4a261',x:430,y:500,tx:430,ty:500,t:1,say:'Encomenda boa paga bem.'},
+ {name:'Bia',job:'agricultora',color:'#2a9d8f',x:250,y:560,tx:250,ty:560,t:3,say:'A roça tá bonita hoje.'}
+];
+const remotes=new Map();
+const zones=[
+ {id:'river',name:'Rio',x:1120,y:470,r:105,action:'🎣 Pescar no rio'},
+ {id:'farm',name:'Roça',x:205,y:610,r:105,action:'🌽 Colher milho'},
+ {id:'forest',name:'Bosque',x:180,y:205,r:110,action:'🪓 Cortar madeira'},
+ {id:'kitchen',name:'Cozinha da Marta',x:520,y:300,r:95,action:'🍲 Cozinhar refeição'},
+ {id:'workshop',name:'Oficina do João',x:850,y:300,r:95,action:'🪑 Fazer móvel'},
+ {id:'market',name:'Mercado',x:650,y:255,r:105,action:'🏪 Abrir mercado'},
+ {id:'house',name:'Sua casa',x:1010,y:190,r:100,action:'🏠 Decorar / descansar'}
+];
+const quests=[
+ ['Produza seu primeiro item','Pesque, colha milho ou corte madeira.'],
+ ['Transforme matéria-prima','Faça uma refeição com peixe + milho ou um móvel com 3 madeiras.'],
+ ['Venda no mercado','Abra o mercado e venda um produto para a vila.'],
+ ['Cumpra uma encomenda','Veja o quadro no mercado e entregue o pedido.'],
+ ['Decore sua casa','Leve um móvel até sua casa e coloque na decoração.'],
+ ['Construa sua reputação','Continue comerciando, cumprindo encomendas e fazendo a vila girar.']
+];
+function save(){localStorage.setItem('vita-mvp-v1',JSON.stringify(state))}
+function fmtTime(){const h=Math.floor(state.minute/60)%24,m=Math.floor(state.minute%60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function feed(t){const d=document.createElement('div');d.className='msg';d.textContent=t;$('feed').prepend(d);while($('feed').children.length>4)$('feed').lastChild.remove()}
+function beep(f=620){try{const a=beep.ctx||(beep.ctx=new AudioContext()),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.06,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.16);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.17)}catch(e){}}
+function sync(){
+ $('money').textContent=state.money;$('energy').textContent=Math.round(state.energy);$('rep').textContent=state.rep;
+ $('clock').textContent=fmtTime();$('clockLabel').textContent='Dia '+state.day+' • '+(state.minute<720?'manhã':state.minute<1080?'tarde':'noite');
+ const q=quests[Math.min(state.quest,quests.length-1)];$('questTitle').textContent=q[0];$('questText').textContent=q[1];
+ $('interact').textContent=near?near.action:'Explorar a vila';save();
+}
+function advanceQuest(n){if(state.quest<n){state.quest=n;toast('Novo objetivo: '+quests[n][0]);beep(880)}}
+function spendEnergy(n){if(state.energy<n){toast('Você está cansado. Coma ou descanse em casa.');return false}state.energy-=n;return true}
+function gain(item,n=1){state.inv[item]+=n;toast(items[item].icon+' +'+n+' '+items[item].name);beep(720);advanceQuest(1);sync()}
+function newOrder(){
+ const pool=[['fish',2,42,'Marta'],['crop',3,45,'Marta'],['wood',3,52,'João'],['meal',1,58,'Lia'],['furniture',1,95,'Bia']];
+ const p=pool[Math.floor(Math.random()*pool.length)];
+ order={item:p[0],qty:p[1],pay:p[2],from:p[3]};feed('📦 '+p[3]+' encomendou '+p[1]+'× '+items[p[0]].name+' por '+p[2]+' Vitas.');
+}
+function interact(){
+ if(!near){toast('Ande até o rio, roça, bosque, mercado ou sua casa.');return}
+ const id=near.id;
+ if(id==='river'){if(spendEnergy(8))setTimeout(()=>gain('fish'),450),toast('🎣 Pescando...')}
+ if(id==='farm'){if(spendEnergy(7))setTimeout(()=>gain('crop'),450),toast('🌽 Colhendo...')}
+ if(id==='forest'){if(spendEnergy(10))setTimeout(()=>gain('wood'),550),toast('🪓 Cortando madeira...')}
+ if(id==='kitchen'){
+   if(state.inv.fish>0&&state.inv.crop>0&&spendEnergy(6)){state.inv.fish--;state.inv.crop--;gain('meal');advanceQuest(2)}
+   else toast('Precisa de 1 peixe + 1 milho para cozinhar.');
+ }
+ if(id==='workshop'){
+   if(state.inv.wood>=3&&spendEnergy(12)){state.inv.wood-=3;gain('furniture');advanceQuest(2)}
+   else toast('Precisa de 3 madeiras para fazer um móvel.');
+ }
+ if(id==='market')openPanel('market');
+ if(id==='house'){
+   if(state.inv.furniture>0){state.inv.furniture--;state.decor++;state.rep+=2;toast('🏠 Móvel colocado! Sua casa ficou mais bonita.');advanceQuest(5);beep(920)}
+   else{state.energy=100;state.minute+=60;toast('😴 Você descansou e recuperou a energia.')}
+ }
+ sync();
+}
+function row(icon,title,sub,btn,fn,disabled=false){
+ const d=document.createElement('div');d.className='row';
+ d.innerHTML='<div style="font-size:28px">'+icon+'</div><div class="grow"><b></b><span></span></div>';
+ d.querySelector('b').textContent=title;d.querySelector('span').textContent=sub;
+ const b=document.createElement('button');b.textContent=btn;b.disabled=disabled;b.onclick=fn;d.appendChild(b);return d;
+}
+function openPanel(mode='bag'){
+ panelOpen=true;$('panel').classList.add('open');const body=$('panelBody');body.innerHTML='';
+ if(mode==='market'){
+   $('panelTitle').textContent='🏪 Mercado da Vila';
+   $('panelText').textContent='Preços mudam com oferta e demanda. Produto transformado vale mais que matéria-prima.';
+   if(order)body.append(row('📦','Encomenda de '+order.from,order.qty+'× '+items[order.item].name+' • paga '+order.pay+' Vitas','Entregar',()=>{
+     if(state.inv[order.item]>=order.qty){state.inv[order.item]-=order.qty;state.money+=order.pay;state.rep+=3;state.ordersDone++;feed('✅ Encomenda entregue! +'+order.pay+' Vitas e +3 reputação.');advanceQuest(4);newOrder();openPanel('market');sync()}
+   },state.inv[order.item]<order.qty));
+   Object.keys(items).forEach(k=>{
+     body.append(row(items[k].icon,items[k].name+' • você tem '+state.inv[k],'Mercado paga '+market[k]+' Vitas','Vender 1',()=>{
+       if(state.inv[k]>0){state.inv[k]--;state.money+=market[k];state.sold++;market[k]=Math.max(5,Math.round(market[k]*.92));feed('💰 Você vendeu '+items[k].name+' por '+items[k].price+' Vitas.');advanceQuest(3);openPanel('market');sync()}
+     },state.inv[k]<=0));
+   });
+   body.append(row('🍲','Comprar refeição','Custa 30 Vitas • restaura energia','Comprar',()=>{
+     if(state.money>=30){state.money-=30;state.inv.meal++;openPanel('market');sync()}
+   },state.money<30));
+ }else{
+   $('panelTitle').textContent='🎒 Mochila de '+state.name;
+   $('panelText').textContent='Sua casa tem '+state.decor+' móvel(is) na decoração. Vendas: '+state.sold+' • Encomendas: '+state.ordersDone+'.';
+   Object.keys(items).forEach(k=>body.append(row(items[k].icon,items[k].name,'Quantidade: '+state.inv[k]+' • valor base '+items[k].price+' Vitas',k==='meal'?'Comer':'Guardar',()=>{
+     if(k==='meal'&&state.inv.meal>0){state.inv.meal--;state.energy=Math.min(100,state.energy+45);toast('🍲 Energia restaurada!');openPanel('bag');sync()}
+   },k==='meal'&&state.inv.meal<=0)));
+   body.append(row('🏪','Ir ao mercado','Vender produtos e ver encomendas','Abrir',()=>openPanel('market')));
+ }
+ sync();
+}
+function closePanel(){panelOpen=false;$('panel').classList.remove('open')}
+$('bagBtn').onclick=()=>openPanel('bag');$('closePanel').onclick=closePanel;$('interact').onclick=interact;
+addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key.toLowerCase()==='e')interact();if(e.key==='Escape')closePanel()});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const joyEl=$('joy'),stick=$('stick');let joyId=null;
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(joyId);moveJoy(e)});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e)});
+joyEl.addEventListener('pointerup',()=>{joyId=null;joy={x:0,y:0};stick.style.transform='translate(0,0)'});
+function moveJoy(e){const r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy={x:Math.cos(a)*d/38,y:Math.sin(a)*d/38};stick.style.transform='translate('+(Math.cos(a)*d)+'px,'+(Math.sin(a)*d)+'px)'}
+const colors=['#2f7d4f','#e76f51','#457b9d','#9b5de5','#f4a261','#22223b'];
+colors.forEach(c=>{const b=document.createElement('button');b.className='swatch'+(c===state.color?' sel':'');b.style.background=c;b.onclick=()=>{state.color=c;document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')};$('colors').appendChild(b)});
+$('name').value=state.name;
+$('play').onclick=()=>{state.name=$('name').value.trim()||'Morador';started=true;$('start').style.display='none';feed('🌅 '+state.name+' chegou à Vila VITA.');feed('🏪 Lia: A feira está aberta, vem comerciar!');if(!order)newOrder();connectMultiplayer();sync();beep(880)};
+
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function circle(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function text(t,x,y,size=16,color='#fff',align='center',weight=900){ctx.font=weight+' '+size+'px system-ui';ctx.textAlign=align;ctx.lineWidth=4;ctx.strokeStyle='#00000055';ctx.strokeText(t,x,y);ctx.fillStyle=color;ctx.fillText(t,x,y)}
+function house(x,y,roof,label){
+ rect(x-58,y-20,116,78,'#fff0c9');rect(x-68,y-48,136,34,roof);rect(x-48,y-62,96,20,roof);
+ rect(x-14,y+14,28,44,'#7a4d18');rect(x-42,y+2,24,24,'#9ad7e8');rect(x+20,y+2,24,24,'#9ad7e8');
+ text(label,x,y-76,15,'#fff8e7');
+}
+function tree(x,y,s=1){rect(x-6*s,y,12*s,34*s,'#7a4d18');circle(x,y-18*s,30*s,'#2f7d4f');circle(x-22*s,y-4*s,22*s,'#3d9b62');circle(x+22*s,y-4*s,22*s,'#27804f')}
+function stall(x,y,c,label){rect(x-58,y,116,48,'#a9743f');rect(x-66,y-34,132,24,c);for(let i=0;i<6;i++)rect(x-66+i*22,y-34,11,24,'#fff3cf');text(label,x,y+72,15,'#fff8e7')}
+function person(x,y,color,name,dir=1,step=0,label=''){
+ const bob=Math.sin(step)*2;
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(x,y+34,22,7,0,0,Math.PI*2);ctx.fill();
+ rect(x-13,y-2+bob,26,30,color);rect(x-15,y-34+bob,30,30,'#f2c094');rect(x-16,y-40+bob,32,13,'#3b2a20');
+ rect(x-8+dir*3,y-20+bob,5,5,'#222');rect(x+5+dir*3,y-20+bob,5,5,'#222');
+ rect(x-12,y+27,9,18,'#33415c');rect(x+4,y+27,9,18,'#33415c');
+ text(name,x,y-52+bob,14,'#fff8e7');if(label)text(label,x,y+62,12,'#ffe58a');
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ rect(0,0,W,H,'#79b96a');
+ for(let y=0;y<H;y+=40)for(let x=0;x<W;x+=40)if((x+y)%80===0)rect(x,y,40,40,'#83c273');
+ // river
+ rect(1085,0,195,H,'#58b7d6');for(let y=20;y<H;y+=54){rect(1110+(y%3)*28,y,58,7,'#bdefff');rect(1190,y+22,44,6,'#8ed8ef')}
+ text('RIO',1165,52,18,'#e8fbff');
+ // paths and plaza
+ rect(0,405,W,72,'#d9b878');rect(590,120,110,H,'#d9b878');circle(645,440,118,'#e6c98d');circle(645,440,48,'#9ad7e8');circle(645,440,22,'#58b7d6');
+ text('PRAÇA VITA',645,548,17,'#6b4a2b');
+ // farm
+ rect(70,535,300,190,'#8a5a33');for(let r=0;r<4;r++)for(let c=0;c<7;c++){rect(92+c*38,558+r*38,24,24,'#5da85d');text('🌽',104+c*38,580+r*38,20)}
+ text('ROÇA',220,525,17,'#fff8e7');
+ // forest
+ [[90,130],[165,95],[240,145],[115,250],[265,255],[330,150]].forEach(p=>tree(p[0],p[1],1.05));
+ text('BOSQUE',185,330,17,'#eaffdf');
+ house(520,205,'#e76f51','COZINHA DA MARTA');house(850,205,'#457b9d','OFICINA DO JOÃO');house(1010,155,'#2f7d4f','SUA CASA');
+ if(state.decor>0)text('🪑'.repeat(Math.min(5,state.decor)),1010,245,24);
+ stall(575,285,'#e76f51','MERCADO');stall(715,285,'#9b5de5','FEIRA');
+ // flowers
+ for(let i=0;i<70;i++){const x=(i*173)%1060+20,y=(i*97)%740+25;circle(x,y,3,['#ffd166','#ff8fab','#ffffff'][i%3])}
+ zones.forEach(z=>{if(near&&near.id===z.id){ctx.strokeStyle='#ffd166';ctx.lineWidth=5;ctx.setLineDash([12,9]);ctx.beginPath();ctx.arc(z.x,z.y,z.r*.72,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}});
+ npcs.forEach(n=>{person(n.x,n.y,n.color,n.name,n.tx>=n.x?1:-1,n.t*7,n.job);if(Math.sin(performance.now()/1800+n.t)>0.72){ctx.fillStyle='#fff8e7';ctx.beginPath();ctx.roundRect(n.x-78,n.y-105,156,34,14);ctx.fill();text(n.say,n.x,n.y-83,12,'#33402a')}});
+ remotes.forEach(r=>person(r.x,r.y,r.color||'#457b9d',r.name||'Morador',r.dir||1,r.step||0,'online'));
+ person(player.x,player.y,state.color,state.name,player.dir,player.step,'você');
+ const night=state.minute>1080||state.minute<360;
+ if(night){ctx.fillStyle='#14264d55';ctx.fillRect(0,0,W,H);for(let i=0;i<50;i++)circle((i*211)%W,(i*67)%220+10,2,'#fff8')}
+ else if(state.minute>960){ctx.fillStyle='#ff9e4f22';ctx.fillRect(0,0,W,H)}
+}
+function update(dt){
+ if(started&&!panelOpen){
+  let dx=joy.x,dy=joy.y;
+  if(keys.has('a')||keys.has('arrowleft'))dx-=1;if(keys.has('d')||keys.has('arrowright'))dx+=1;
+  if(keys.has('w')||keys.has('arrowup'))dy-=1;if(keys.has('s')||keys.has('arrowdown'))dy+=1;
+  const len=Math.hypot(dx,dy)||1;player.moving=Math.hypot(dx,dy)>.12;
+  if(player.moving){player.x+=dx/len*245*dt;player.y+=dy/len*245*dt;player.dir=dx<0?-1:dx>0?1:player.dir;player.step+=dt*11;state.energy=Math.max(0,state.energy-dt*.22)}
+  player.x=Math.max(35,Math.min(1245,player.x));player.y=Math.max(70,Math.min(760,player.y));
+  state.minute+=dt*1.4;if(state.minute>=1440){state.minute-=1440;state.day++;state.energy=Math.min(100,state.energy+35);Object.keys(market).forEach(k=>market[k]=Math.round(items[k].price*(0.9+Math.random()*.35)));feed('🌅 Dia '+state.day+' na Vila VITA. Preços do mercado mudaram!');newOrder()}
+  npcs.forEach(n=>{n.t+=dt;if(Math.hypot(n.tx-n.x,n.ty-n.y)<8||Math.random()<dt*.08){n.tx=180+Math.random()*850;n.ty=180+Math.random()*520}const a=Math.atan2(n.ty-n.y,n.tx-n.x);n.x+=Math.cos(a)*42*dt;n.y+=Math.sin(a)*42*dt});
+  const old=near;near=zones.map(z=>({...z,d:Math.hypot(player.x-z.x,player.y-z.y)})).filter(z=>z.d<z.r).sort((a,b)=>a.d-b.d)[0]||null;
+  if((old&&old.id)!==(near&&near.id))sync();else if(Math.floor(performance.now()/500)!==update.tick){update.tick=Math.floor(performance.now()/500);sync()}
+  sendState();
+ }
+ draw();requestAnimationFrame(loop);
+}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt)}
+requestAnimationFrame(loop);sync();
+
+// Multiplayer inicial: funciona quando servido por server.mjs. Aberto como arquivo, usa moradores simulados.
+let ws=null,lastSend=0;
+function connectMultiplayer(){
+ if(location.protocol==='file:')return;
+ try{
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws.onopen=()=>{ws.send(JSON.stringify({type:'join',name:state.name,color:state.color,x:player.x,y:player.y}));$('online').textContent='online';feed('🌐 Conectado ao servidor da vila.')};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.type==='players'){remotes.clear();m.players.filter(p=>p.id!==m.self).forEach(p=>remotes.set(p.id,p));$('online').textContent=(m.players.length)+' online'}
+    if(m.type==='chat')feed('💬 '+m.name+': '+m.text);
+  };
+  ws.onclose=()=>{$('online').textContent='simulada'};
+ }catch(e){}
+}
+function sendState(){
+ if(!ws||ws.readyState!==1||performance.now()-lastSend<120)return;lastSend=performance.now();
+ ws.send(JSON.stringify({type:'move',x:player.x,y:player.y,dir:player.dir,step:player.step}));
+}
+</script>
+</body>
+</html>
